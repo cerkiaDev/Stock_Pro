@@ -277,8 +277,71 @@ fun EditarStockScreen(
     viewModel: StockViewModel,
     onVolver: () -> Unit
 ) {
-    Button(onClick = onVolver) {
-        Text(viewModel.obtenerProducto(productoId)?.nombre ?: "Producto no encontrado")
+    val producto = viewModel.obtenerProducto(productoId)
+
+    if (producto == null) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text("Producto no encontrado")
+            Spacer(modifier = Modifier.height(16.dp))
+            Button(onClick = onVolver) {
+                Text("Volver")
+            }
+        }
+        return
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = producto.nombre,
+            fontSize = 28.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(producto.descripcion)
+        Spacer(modifier = Modifier.height(24.dp))
+        Text(
+            text = "Stock actual: ${producto.stockActual}",
+            fontSize = 32.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.height(24.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Button(
+                onClick = {
+                    viewModel.actualizarStock(producto.id, producto.stockActual + 1)
+                },
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("+1")
+            }
+            OutlinedButton(
+                onClick = {
+                    viewModel.actualizarStock(producto.id, producto.stockActual - 1)
+                },
+                enabled = producto.stockActual > 0,
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("-1")
+            }
+        }
+        Spacer(modifier = Modifier.height(24.dp))
+        Button(
+            onClick = onVolver,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Guardar y Volver")
+        }
     }
 }
 
