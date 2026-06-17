@@ -1,16 +1,25 @@
 package com.example.stockpro
 
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 
 data class Producto(
     val id: Int,
@@ -63,9 +72,101 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    Text("StockPro")
+                    StockProApp()
                 }
             }
         }
+    }
+}
+
+@Composable
+fun StockProApp() {
+    val navController = rememberNavController()
+    val stockViewModel: StockViewModel = viewModel()
+
+    NavHost(navController = navController, startDestination = "login") {
+        composable("login") {
+            LoginScreen(
+                onIngresar = { nombre ->
+                    navController.navigate("catalogo/${Uri.encode(nombre)}")
+                }
+            )
+        }
+        composable(
+            route = "catalogo/{operario}",
+            arguments = listOf(navArgument("operario") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val operario = backStackEntry.arguments?.getString("operario").orEmpty()
+            CatalogoScreen(
+                operario = operario,
+                viewModel = stockViewModel,
+                onEditarProducto = { productoId ->
+                    navController.navigate("editar/$productoId")
+                },
+                onReporte = {
+                    navController.navigate("reporte/${Uri.encode(operario)}")
+                }
+            )
+        }
+        composable(
+            route = "editar/{productoId}",
+            arguments = listOf(navArgument("productoId") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val productoId = backStackEntry.arguments?.getInt("productoId") ?: 0
+            EditarStockScreen(
+                productoId = productoId,
+                viewModel = stockViewModel,
+                onVolver = { navController.popBackStack() }
+            )
+        }
+        composable(
+            route = "reporte/{operario}",
+            arguments = listOf(navArgument("operario") { type = NavType.StringType })
+        ) {
+            ReporteScreen(
+                viewModel = stockViewModel,
+                onVolver = { navController.popBackStack() }
+            )
+        }
+    }
+}
+
+@Composable
+fun LoginScreen(onIngresar: (String) -> Unit) {
+    Button(onClick = { onIngresar("Operario") }) {
+        Text("Ingresar al Sistema")
+    }
+}
+
+@Composable
+fun CatalogoScreen(
+    operario: String,
+    viewModel: StockViewModel,
+    onEditarProducto: (Int) -> Unit,
+    onReporte: () -> Unit
+) {
+    Button(onClick = { onEditarProducto(viewModel.productos.first().id) }) {
+        Text("Operario: $operario")
+    }
+}
+
+@Composable
+fun EditarStockScreen(
+    productoId: Int,
+    viewModel: StockViewModel,
+    onVolver: () -> Unit
+) {
+    Button(onClick = onVolver) {
+        Text(viewModel.obtenerProducto(productoId)?.nombre ?: "Producto no encontrado")
+    }
+}
+
+@Composable
+fun ReporteScreen(
+    viewModel: StockViewModel,
+    onVolver: () -> Unit
+) {
+    Button(onClick = onVolver) {
+        Text("Capital Invertido Total: ${viewModel.calcularValorTotalInventario()}")
     }
 }
