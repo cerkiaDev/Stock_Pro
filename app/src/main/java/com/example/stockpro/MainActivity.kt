@@ -350,8 +350,37 @@ fun ReporteScreen(
     viewModel: StockViewModel,
     onVolver: () -> Unit
 ) {
-    Button(onClick = onVolver) {
-        Text("Capital Invertido Total: ${viewModel.calcularValorTotalInventario()}")
+    val valorTotal = viewModel.calcularValorTotalInventario()
+    val productosSinStock = viewModel.contarProductosSinStock()
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = "Capital Invertido Total",
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(
+            text = formatearDinero(valorTotal),
+            fontSize = 36.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Spacer(modifier = Modifier.height(24.dp))
+        Text(
+            text = "Total de productos con stock en cero: $productosSinStock",
+            fontSize = 18.sp
+        )
+        Spacer(modifier = Modifier.height(32.dp))
+        Button(onClick = onVolver, modifier = Modifier.fillMaxWidth()) {
+            Text("Volver al catálogo")
+        }
     }
 }
 
