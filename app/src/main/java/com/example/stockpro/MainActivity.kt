@@ -4,15 +4,40 @@ import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.toMutableStateList
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
@@ -20,6 +45,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import java.text.NumberFormat
+import java.util.Locale
 
 data class Producto(
     val id: Int,
@@ -133,8 +160,36 @@ fun StockProApp() {
 
 @Composable
 fun LoginScreen(onIngresar: (String) -> Unit) {
-    Button(onClick = { onIngresar("Operario") }) {
-        Text("Ingresar al Sistema")
+    var nombre by remember { mutableStateOf("") }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = "Bienvenido a StockPro",
+            fontSize = 28.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.height(24.dp))
+        OutlinedTextField(
+            value = nombre,
+            onValueChange = { nombre = it },
+            label = { Text("Nombre del operario") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        Button(
+            onClick = { onIngresar(nombre.trim()) },
+            enabled = nombre.trim().length >= 3,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Ingresar al Sistema")
+        }
     }
 }
 
@@ -145,8 +200,74 @@ fun CatalogoScreen(
     onEditarProducto: (Int) -> Unit,
     onReporte: () -> Unit
 ) {
-    Button(onClick = { onEditarProducto(viewModel.productos.first().id) }) {
-        Text("Operario: $operario")
+    var mostrarCriticos by remember { mutableStateOf(false) }
+    val productos = if (mostrarCriticos) {
+        viewModel.obtenerProductosEnRiesgo()
+    } else {
+        viewModel.productos
+    }
+
+    Scaffold(
+        floatingActionButton = {
+            FloatingActionButton(onClick = onReporte) {
+                Text("$")
+            }
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(16.dp)
+        ) {
+            Text(
+                text = "Operario: $operario",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { mostrarCriticos = false }) {
+                    Text("Ver Todo")
+                }
+                OutlinedButton(onClick = { mostrarCriticos = true }) {
+                    Text("Stock Crítico")
+                }
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(bottom = 80.dp)
+            ) {
+                items(productos, key = { it.id }) { producto ->
+                    ProductoCard(producto = producto, onClick = { onEditarProducto(producto.id) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ProductoCard(producto: Producto, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = producto.nombre,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text("Precio unitario: ${formatearDinero(producto.precio)}")
+            Text(
+                text = "Stock actual: ${producto.stockActual}",
+                color = if (producto.stockActual < 5) Color.Red else Color.Unspecified,
+                fontWeight = if (producto.stockActual < 5) FontWeight.Bold else FontWeight.Normal
+            )
+        }
     }
 }
 
@@ -169,4 +290,8 @@ fun ReporteScreen(
     Button(onClick = onVolver) {
         Text("Capital Invertido Total: ${viewModel.calcularValorTotalInventario()}")
     }
+}
+
+fun formatearDinero(valor: Double): String {
+    return NumberFormat.getCurrencyInstance(Locale.US).format(valor)
 }
